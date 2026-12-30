@@ -1,4 +1,4 @@
-import configuredFeeds from "../../feeds.json";
+import configuredFeeds from "../feeds.json";
 import { trim } from "./feeds/normalize";
 import { resolveSource, type FeedSource } from "./parsers/registry";
 import { feedFilename } from "./r2/files";

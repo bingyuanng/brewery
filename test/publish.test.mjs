@@ -7,7 +7,7 @@ import { convertV4MiniflareOptions, CorePaths, Log, LogLevel, Miniflare } from "
 
 const root = new URL("../", import.meta.url);
 const fixture = name => readFile(new URL(`fixtures/${name}`, import.meta.url), "utf8");
-const configured = JSON.parse(await readFile(new URL("../feeds.json", root), "utf8"));
+const configured = JSON.parse(await readFile(new URL("feeds.json", root), "utf8"));
 const wrangler = JSON.parse((await readFile(new URL("wrangler.jsonc", root), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
 const publicBase = "https://brewery-publisher.example.workers.dev";
 const manifestKey = "brewery/catalog.json";
