@@ -1,6 +1,8 @@
 """Build Brewery's RSS files from public source pages."""
 
 import argparse
+import json
+import re
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timezone
 from email.utils import format_datetime
@@ -12,9 +14,17 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import Request, urlopen
 from xml.etree import ElementTree as ET
 
-BLOG_URL = "https://thinkingmachines.ai/blog/"
-FEED_FILENAME = "thinking-machines-blog.xml"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "feeds.json"
 DESCRIPTION_LIMIT = 280
+
+
+@dataclass(frozen=True)
+class Source:
+    filename: str
+    url: str
+    title: str
+    description: str
+    parser: str
 
 
 @dataclass(frozen=True)
@@ -26,8 +36,12 @@ class Post:
 
 
 class ThinkingMachinesParser(HTMLParser):
-    def __init__(self):
+    def __init__(self, listing_url: str):
         super().__init__()
+        self.listing_url = listing_url
+        listing = urlsplit(listing_url)
+        self.origin = listing.scheme, listing.netloc
+        self.post_prefix = listing.path.rstrip("/") + "/"
         self.posts: dict[str, Post] = {}
         self.url = ""
         self.title_parts: list[str] = []
@@ -38,11 +52,11 @@ class ThinkingMachinesParser(HTMLParser):
         attrs = dict(attrs)
         classes = (attrs.get("class") or "").split()
         if tag == "a" and "post-item-link" in classes:
-            link = urlsplit(urljoin(BLOG_URL, attrs.get("href") or ""))
+            link = urlsplit(urljoin(self.listing_url, attrs.get("href") or ""))
             if (
-                (link.scheme, link.netloc) == ("https", "thinkingmachines.ai")
-                and link.path.startswith("/blog/")
-                and link.path != "/blog/"
+                (link.scheme, link.netloc) == self.origin
+                and link.path.startswith(self.post_prefix)
+                and link.path != self.post_prefix
             ):
                 self.url = link._replace(query="", fragment="").geturl()
                 self.title_parts = []
@@ -70,13 +84,45 @@ class ThinkingMachinesParser(HTMLParser):
             self.in_title = False
 
 
-def parse_blog(html: str) -> list[Post]:
-    parser = ThinkingMachinesParser()
+def parse_blog(html: str, listing_url: str) -> list[Post]:
+    parser = ThinkingMachinesParser(listing_url)
     parser.feed(html)
     parser.close()
     if not parser.posts:
-        raise ValueError(f"No posts found at {BLOG_URL}; the page markup may have changed")
+        raise ValueError(f"No posts found at {listing_url}; the page markup may have changed")
     return sorted(parser.posts.values(), key=lambda post: post.published, reverse=True)
+
+
+PARSERS = {"thinking-machines": parse_blog}
+
+
+def load_sources(path: Path) -> list[Source]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, list) or not data:
+        raise ValueError("Feed config must be a non-empty list of sources")
+
+    sources = []
+    filenames = set()
+    for index, entry in enumerate(data, start=1):
+        fields = ("filename", "url", "title", "description", "parser")
+        if not isinstance(entry, dict) or set(entry) != set(fields) or not all(
+            isinstance(entry[field], str) and entry[field].strip() for field in fields
+        ):
+            raise ValueError(f"Source {index} must provide: {', '.join(fields)}")
+
+        source = Source(**entry)
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*\.xml", source.filename):
+            raise ValueError(f"Invalid feed filename: {source.filename}")
+        if source.filename in filenames:
+            raise ValueError(f"Duplicate feed filename: {source.filename}")
+        url = urlsplit(source.url)
+        if url.scheme not in {"http", "https"} or not url.hostname or url.username is not None:
+            raise ValueError(f"Source {index} must use an HTTP(S) URL without credentials")
+        if source.parser not in PARSERS:
+            raise ValueError(f"Unknown parser for {source.filename}: {source.parser}")
+        filenames.add(source.filename)
+        sources.append(source)
+    return sources
 
 
 class DescriptionParser(HTMLParser):
@@ -115,12 +161,12 @@ def fetch_html(url: str) -> str:
         return response.read().decode(response.headers.get_content_charset() or "utf-8")
 
 
-def render_feed(posts: list[Post]) -> ET.ElementTree:
+def render_feed(source: Source, posts: list[Post]) -> ET.ElementTree:
     rss = ET.Element("rss", version="2.0")
     channel = ET.SubElement(rss, "channel")
-    ET.SubElement(channel, "title").text = "Connectionism | Thinking Machines Lab"
-    ET.SubElement(channel, "link").text = BLOG_URL
-    ET.SubElement(channel, "description").text = "Research blog by Thinking Machines Lab"
+    ET.SubElement(channel, "title").text = source.title
+    ET.SubElement(channel, "link").text = source.url
+    ET.SubElement(channel, "description").text = source.description
     for post in posts:
         item = ET.SubElement(channel, "item")
         ET.SubElement(item, "title").text = post.title
@@ -135,20 +181,25 @@ def render_feed(posts: list[Post]) -> ET.ElementTree:
     return ET.ElementTree(rss)
 
 
+def generate_feeds(sources: list[Source], output_dir: Path) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    for source in sources:
+        parse = PARSERS[source.parser]
+        posts = [
+            replace(post, description=parse_description(fetch_html(post.url)))
+            for post in parse(fetch_html(source.url), source.url)
+        ]
+        path = output_dir / source.filename
+        render_feed(source, posts).write(path, encoding="utf-8", xml_declaration=True)
+        print(f"Wrote {path} ({len(posts)} posts)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args()
-
-    posts = [
-        replace(post, description=parse_description(fetch_html(post.url)))
-        for post in parse_blog(fetch_html(BLOG_URL))
-    ]
-
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    path = args.output_dir / FEED_FILENAME
-    render_feed(posts).write(path, encoding="utf-8", xml_declaration=True)
-    print(f"Wrote {path} ({len(posts)} posts)")
+    generate_feeds(load_sources(args.config), args.output_dir)
 
 
 if __name__ == "__main__":

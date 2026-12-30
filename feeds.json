@@ -1,0 +1,9 @@
+[
+  {
+    "filename": "thinking-machines-blog.xml",
+    "url": "https://thinkingmachines.ai/blog/",
+    "title": "Connectionism | Thinking Machines Lab",
+    "description": "Research blog by Thinking Machines Lab",
+    "parser": "thinking-machines"
+  }
+]

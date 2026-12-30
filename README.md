@@ -10,6 +10,8 @@ Push the workflow to the default branch of a public GitHub repo, then select **A
 
 Subscribe to `https://raw.githubusercontent.com/<owner>/brewery/feeds/thinking-machines-blog.xml`, replacing `<owner>` with your GitHub username or organization.
 
+Edit [`feeds.json`](feeds.json) to manage sources. Each entry specifies the listing URL, output filename, feed title and description, and parser. The generator builds one XML file per entry. A site with different page markup needs a compatible parser; a URL alone isn’t enough.
+
 To generate and test locally from the repo root:
 
 ```sh
