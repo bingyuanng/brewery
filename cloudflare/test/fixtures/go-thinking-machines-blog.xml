@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Connectionism | Thinking Machines Lab</title>
+    <link>https://thinkingmachines.ai/blog/</link>
+    <description>Research blog by Thinking Machines Lab</description>
+    <item>
+      <title>News &amp; Research &#34;notes&#34;</title>
+      <link>https://thinkingmachines.ai/blog/newer/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/newer/</guid>
+      <description>Café &amp;amp; &amp;lt;research&amp;gt;</description>
+      <pubDate>Mon, 27 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Same day</title>
+      <link>https://thinkingmachines.ai/blog/same-day/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/same-day/</guid>
+      <description>Open Graph fallback</description>
+      <pubDate>Mon, 27 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Older post</title>
+      <link>https://thinkingmachines.ai/blog/older/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/older/</guid>
+      <description>First &amp;amp;amp; last</description>
+      <pubDate>Wed, 10 Sep 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>No description</title>
+      <link>https://thinkingmachines.ai/blog/empty/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/empty/</guid>
+      <pubDate>Tue, 09 Sep 2025 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

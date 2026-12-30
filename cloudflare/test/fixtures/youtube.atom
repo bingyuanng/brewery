@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<a:feed xmlns:a="http://www.w3.org/2005/Atom" xmlns:y="http://www.youtube.com/xml/schemas/2015" xmlns:m="http://search.yahoo.com/mrss/">
+  <a:entry>
+    <y:videoId>XyZaBc67890</y:videoId><a:title>No description</a:title>
+    <a:published>2025-10-26T00:00:00Z</a:published>
+  </a:entry>
+  <a:entry>
+    <y:videoId>AbCdEf12345</y:videoId><a:title> One &amp; two </a:title>
+    <a:published>2025-10-27T01:00:00.000000001+01:00</a:published>
+    <a:updated>2025-10-29T00:00:00Z</a:updated>
+    <m:group><m:description>A &amp; B <![CDATA[<intro>]]> 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research</m:description></m:group>
+  </a:entry>
+  <a:entry>
+    <y:videoId>AbCdEf12346</y:videoId><a:title>Still newer</a:title>
+    <a:published>2025-10-27T00:00:00.000000002Z</a:published>
+    <m:group><m:description></m:description></m:group>
+  </a:entry>
+</a:feed>

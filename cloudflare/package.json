@@ -1,0 +1,24 @@
+{
+  "name": "brewery-worker",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test",
+    "build": "wrangler deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "entities": "9.0.0",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261217.1",
+    "esbuild": "0.28.2",
+    "miniflare": "5.20261217.1",
+    "typescript": "6.0.3",
+    "wrangler": "4.177.0"
+  }
+}

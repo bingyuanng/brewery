@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Fixture &#39;channel&#39; &amp; &#34;notes&#34;</title>
+    <link>https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q/?ref=source&amp;second=yes</link>
+    <description>YouTube uploads</description>
+    <item>
+      <title>Still newer</title>
+      <link>https://www.youtube.com/watch?v=AbCdEf12346</link>
+      <guid isPermaLink="true">https://www.youtube.com/watch?v=AbCdEf12346</guid>
+      <pubDate>Mon, 27 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>One &amp; two</title>
+      <link>https://www.youtube.com/watch?v=AbCdEf12345</link>
+      <guid isPermaLink="true">https://www.youtube.com/watch?v=AbCdEf12345</guid>
+      <description>A &amp;amp; B &amp;lt;intro&amp;gt; 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰 research 🛰…</description>
+      <pubDate>Mon, 27 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>No description</title>
+      <link>https://www.youtube.com/watch?v=XyZaBc67890</link>
+      <guid isPermaLink="true">https://www.youtube.com/watch?v=XyZaBc67890</guid>
+      <pubDate>Sun, 26 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

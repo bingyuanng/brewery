@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "brewery-publisher",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "cache": { "enabled": true },
+  "preview_urls": false,
+  "triggers": { "crons": ["0 */2 * * *"] },
+  "observability": { "enabled": true },
+  "r2_buckets": [{ "binding": "FEEDS", "bucket_name": "brewery" }]
+}
