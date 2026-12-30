@@ -18,12 +18,17 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-go@v7
         with:
-          python-version: '3.12'
+          go-version: '1.26.12'
+          cache-dependency-path: go.sum
 
       - name: Generate RSS files
-        run: python3 scripts/generate_feeds.py --output-dir "$RUNNER_TEMP/brewery-feeds"
+        env:
+          GOTOOLCHAIN: local
+        run: |
+          go version
+          go run -mod=readonly . --output-dir "$RUNNER_TEMP/brewery-feeds"
 
       - name: Publish changed files to the feeds branch
         run: |
