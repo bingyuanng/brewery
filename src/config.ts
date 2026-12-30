@@ -11,7 +11,8 @@ export const allowedFeedFilenames: ReadonlySet<string> = new Set(Array.isArray(c
   ? configuredFeeds.map(entry => entry?.filename).filter(feedFilename)
   : []);
 
-export function validateSources(config: unknown = configuredFeeds): FeedSource[] {
+export function loadSources(): FeedSource[] {
+  const config: unknown = configuredFeeds;
   if (!Array.isArray(config) || config.length === 0) throw new Error("config must be a non-empty list of sources");
   const seen = new Set<string>();
   return config.map((entry: unknown, index) => {

@@ -166,6 +166,17 @@ test("mixed feeds retain Go YouTube output and catalog links; generation failure
   assert.deepEqual(requests.filter(([url]) => url.includes("youtube.com")), [[atomURL, "application/atom+xml"]]);
   const before = await snapshot(bucket);
   assert.equal(before[feedKey("youtube.xml")].body, await fixture("go-youtube.xml"));
+  for (const [path, contentType] of [
+    ["/feeds.opml", "text/x-opml; charset=utf-8"],
+    ["/README.md", "text/markdown; charset=utf-8"],
+  ]) {
+    const head = await read(path, { method: "HEAD" });
+    assert.equal(head.status, 200);
+    assert.equal(head.headers.get("Content-Type"), contentType);
+    assert.equal(head.headers.get("Cache-Control"), "public, max-age=300");
+    assert.equal(await head.text(), "");
+  }
+
   const opml = await read("/feeds.opml");
   assert.equal(opml.status, 200);
   assert.equal(opml.headers.get("Content-Type"), "text/x-opml; charset=utf-8");

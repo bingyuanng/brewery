@@ -64,14 +64,20 @@ export function rss(feed: Feed, posts: Post[]): string {
   return header + lines.join("\n");
 }
 
-export function catalog(base: string, filenames: string[]) {
-  const index = ["# Published RSS feeds", "", "[Download OPML to import all feeds](" + base + "/feeds.opml)", ""];
-  const opml = ['<opml version="2.0">', "  <head><title>Brewery RSS feeds</title></head>", "  <body>"];
-  for (const filename of [...filenames].sort()) {
-    const url = base + "/" + filename;
-    index.push("- [" + filename + "](" + url + ")");
-    opml.push('    <outline type="rss" text="' + xml(filename.slice(0, -4)) + '" xmlUrl="' + xml(url) + '" />');
+export function renderCatalog(base: string, filenames: string[], format: "opml" | "markdown"): string {
+  const sorted = filenames.toSorted();
+  if (format === "opml") {
+    const outlines = sorted.map(filename =>
+      '    <outline type="rss" text="' + xml(filename.slice(0, -4)) + '" xmlUrl="' + xml(base + "/" + filename) + '" />');
+    return header + [
+      '<opml version="2.0">', "  <head><title>Brewery RSS feeds</title></head>", "  <body>",
+      ...outlines, "  </body>", "</opml>", "",
+    ].join("\n");
   }
-  opml.push("  </body>", "</opml>");
-  return { index: index.join("\n") + "\n", opml: header + opml.join("\n") + "\n" };
+
+  const links = sorted.map(filename => "- [" + filename + "](" + base + "/" + filename + ")");
+  return [
+    "# Published RSS feeds", "", "[Download OPML to import all feeds](" + base + "/feeds.opml)", "",
+    ...links, "",
+  ].join("\n");
 }

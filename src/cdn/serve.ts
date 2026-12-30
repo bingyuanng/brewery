@@ -1,4 +1,4 @@
-import { catalog } from "../feeds/format";
+import { renderCatalog } from "../feeds/format";
 import { feedContentType, feedFilename, feedKey, manifestKey } from "../r2/files";
 import { matchesETag, noStoreCacheControl, publicCacheControl } from "./cache";
 
@@ -27,12 +27,12 @@ export async function serve(request: Request, bucket: R2Bucket, allowed: Readonl
     if (!manifest) return unavailable(503);
     const filenames = await manifest.json<unknown>();
     if (!Array.isArray(filenames)) return unavailable(503);
-    const { opml, index } = catalog(url.origin, filenames.filter((file): file is string =>
-      feedFilename(file) && allowed.has(file)));
-    const isOPML = name === "feeds.opml";
-    return new Response(method === "HEAD" ? null : isOPML ? opml : index, {
-      headers: headersFor(isOPML ? "text/x-opml; charset=utf-8" : "text/markdown; charset=utf-8"),
-    });
+    const format = name === "feeds.opml" ? "opml" : "markdown";
+    const headers = headersFor(format === "opml" ? "text/x-opml; charset=utf-8" : "text/markdown; charset=utf-8");
+    if (method === "HEAD") return new Response(null, { headers });
+
+    const published = filenames.filter((file): file is string => feedFilename(file) && allowed.has(file));
+    return new Response(renderCatalog(url.origin, published, format), { headers });
   }
 
   if (!allowed.has(name)) return unavailable(404);

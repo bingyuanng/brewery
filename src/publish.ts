@@ -1,4 +1,4 @@
-import { validateSources } from "./config";
+import { loadSources } from "./config";
 import { rss } from "./feeds/format";
 import { fetchUpstream } from "./http-client";
 import type { FeedSource } from "./parsers/registry";
@@ -24,8 +24,8 @@ async function buildFeed({ feed, address, accept, parse, parseDescription }: Fee
   return { filename: feed.filename, body: rss(feed, posts) };
 }
 
-export async function publish(bucket: R2Bucket, config?: unknown): Promise<void> {
-  const sources = validateSources(config);
+export async function publish(bucket: R2Bucket): Promise<void> {
+  const sources = loadSources();
   const outputs: RenderedFeed[] = [];
   // Process one listing at a time to keep the article-fetch cap global.
   for (const source of sources) {
