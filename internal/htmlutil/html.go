@@ -2,6 +2,7 @@
 package htmlutil
 
 import (
+	"bytes"
 	"strings"
 	"unicode"
 
@@ -31,4 +32,40 @@ func HasClass(token html.Token, name string) bool {
 		}
 	}
 	return false
+}
+
+// Description extracts the page's description or Open Graph fallback from HTML metadata.
+func Description(body []byte) string {
+	z := html.NewTokenizer(bytes.NewReader(body))
+	var description, openGraph string
+scan:
+	for typ := z.Next(); typ != html.ErrorToken; typ = z.Next() {
+		if typ != html.StartTagToken && typ != html.EndTagToken && typ != html.SelfClosingTagToken {
+			continue
+		}
+		token := z.Token()
+		switch {
+		case token.Data == "head" && typ != html.StartTagToken, token.Data == "body" && typ != html.EndTagToken:
+			break scan
+		case token.Data == "meta" && typ != html.EndTagToken:
+			kind := Attr(token, "name")
+			if kind == "" {
+				kind = Attr(token, "property")
+			}
+			switch strings.ToLower(kind) {
+			case "description":
+				if description == "" {
+					description = strings.Join(Fields(Attr(token, "content")), " ")
+				}
+			case "og:description":
+				if openGraph == "" {
+					openGraph = strings.Join(Fields(Attr(token, "content")), " ")
+				}
+			}
+		}
+	}
+	if description == "" {
+		description = openGraph
+	}
+	return description
 }

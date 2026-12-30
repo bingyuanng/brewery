@@ -15,6 +15,10 @@ import (
 // ThinkingMachines parses the Thinking Machines Lab blog listing.
 type ThinkingMachines struct{}
 
+func (ThinkingMachines) ListingRequest(address string) (string, string, error) {
+	return htmlListingRequest(address)
+}
+
 func postLink(listing *url.URL, prefix, href string) string {
 	ref, err := url.Parse(href)
 	if err != nil {
