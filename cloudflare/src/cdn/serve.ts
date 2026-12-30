@@ -1,28 +1,23 @@
-import { catalog } from "./format";
-
-export const cacheControl = "public, max-age=300";
-export const feedContentType = "application/rss+xml; charset=utf-8";
-export const manifestKey = "brewery/catalog.json";
-export const feedKey = (filename: string) => "brewery/feeds/" + filename;
-export const feedFilename = (name: unknown): name is string =>
-  typeof name === "string" && /^[a-z0-9][a-z0-9_-]*\.xml$/.test(name);
+import { catalog } from "../feeds/format";
+import { feedContentType, feedFilename, feedKey, manifestKey } from "../r2/files";
+import { matchesETag, noStoreCacheControl, publicCacheControl } from "./cache";
 
 function headersFor(contentType: string): Headers {
   return new Headers({
     "Content-Type": contentType,
-    "Cache-Control": cacheControl,
+    "Cache-Control": publicCacheControl,
     "X-Content-Type-Options": "nosniff",
   });
 }
 
 function unavailable(status: number): Response {
-  return new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+  return new Response(null, { status, headers: { "Cache-Control": noStoreCacheControl } });
 }
 
 export async function serve(request: Request, bucket: R2Bucket, allowed: ReadonlySet<string>): Promise<Response> {
   const { method } = request;
   if (method !== "GET" && method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": "no-store" } });
+    return new Response(null, { status: 405, headers: { Allow: "GET, HEAD", "Cache-Control": noStoreCacheControl } });
   }
 
   const url = new URL(request.url);
@@ -49,11 +44,7 @@ export async function serve(request: Request, bucket: R2Bucket, allowed: Readonl
   const headers = headersFor(feedContentType);
   headers.set("ETag", object.httpEtag);
   const body = data?.body ?? null;
-  const matches = request.headers.get("If-None-Match")?.split(",").some(token => {
-    const tag = token.trim().replace(/^W\//, "");
-    return tag === "*" || tag === object.httpEtag;
-  });
-  if (matches) {
+  if (matchesETag(request.headers.get("If-None-Match"), object.httpEtag)) {
     await body?.cancel();
     return new Response(null, { status: 304, headers });
   }

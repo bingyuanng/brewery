@@ -2,7 +2,7 @@ const maxBytes = 8 * 1024 * 1024;
 
 // Bound the decoded HTTP response as well as its total fetch time. The same
 // stream is consumed by HTMLRewriter or by the Atom parser, without buffering HTML.
-export async function upstream(address: string, accept: string): Promise<ReadableStream<Uint8Array>> {
+export async function fetchUpstream(address: string, accept: string): Promise<ReadableStream<Uint8Array>> {
   const response = await fetch(address, {
     headers: { Accept: accept, "User-Agent": "Brewery RSS feed generator" },
     signal: AbortSignal.timeout(30_000),

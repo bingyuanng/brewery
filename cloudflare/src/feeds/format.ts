@@ -1,23 +1,5 @@
-export type Post = {
-  title: string;
-  url: string;
-  published: Date;
-  submillisecond?: number;
-  description?: string;
-};
-
-export type Feed = {
-  filename: string;
-  url: string;
-  title: string;
-  description: string;
-};
-
-// Unicode IsSpace, as used by Go strings.Fields (does not include a BOM).
-const spaces = /^[\p{White_Space}]+|[\p{White_Space}]+$/gu;
-export const trim = (s: string) => s.replace(spaces, "");
-export const htmlFields = (s: string) =>
-  trim(s.replace(/[\p{White_Space}\x1c-\x1f]+/gu, " "));
+import { trim } from "./normalize";
+import type { Feed, Post } from "./types";
 
 function preview(description: string): string {
   const normalized = trim(description).replace(/\p{White_Space}+/gu, " ");
@@ -46,17 +28,6 @@ function xml(s: string): string {
 const header = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-export function calendarDate(year: number, month: number, day: number, hour = 0, minute = 0, second = 0) {
-  const date = new Date(0);
-  date.setUTCFullYear(year, month - 1, day);
-  date.setUTCHours(hour, minute, second);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day ||
-      date.getUTCHours() !== hour || date.getUTCMinutes() !== minute || date.getUTCSeconds() !== second) {
-    throw new Error("invalid calendar date");
-  }
-  return date;
-}
 
 function pubDate(date: Date): string {
   const pad = (n: number, width = 2) => String(n).padStart(width, "0");

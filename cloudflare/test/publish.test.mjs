@@ -124,7 +124,7 @@ test("the production cron handler publishes the configured blog byte-for-byte li
   assert.equal(wrangler.cache.enabled, true);
   assert.equal(wrangler.r2_buckets[0].bucket_name, "brewery");
   assert.equal(wrangler.preview_urls, false);
-  assert.deepEqual(wrangler.triggers.crons, ["0 */2 * * *"]);
+  assert.deepEqual(wrangler.triggers.crons, ["0 * * * *"]);
   const files = await snapshot(bucket);
   assert.deepEqual(Object.keys(files).sort(), [manifestKey, feedKey(blogKey)]);
   assert.deepEqual(JSON.parse(files[manifestKey].body), [blogKey]);
@@ -169,6 +169,7 @@ test("mixed feeds retain Go YouTube output and catalog links; generation failure
   const opml = await read("/feeds.opml");
   assert.equal(opml.status, 200);
   assert.equal(opml.headers.get("Content-Type"), "text/x-opml; charset=utf-8");
+  assert.equal(opml.headers.get("Cache-Control"), "public, max-age=300");
   assert.equal(await opml.text(), [
     '<?xml version="1.0" encoding="UTF-8"?>', '<opml version="2.0">',
     "  <head><title>Brewery RSS feeds</title></head>", "  <body>",
@@ -209,21 +210,26 @@ test("mixed feeds retain Go YouTube output and catalog links; generation failure
 });
 
 test("an invalid later source is rejected before fetching or writing any feed", async t => {
-  const { bucket, cron, requests } = await worker(t, {
+  const { bucket, cron, read, requests } = await worker(t, {
     config: [...configured, { ...youtube, url: "https://www.youtube.com/@not-a-channel" }],
   });
   await bucket.put(feedKey(blogKey), "previously published");
   const before = await snapshot(bucket);
   assert.notEqual((await cron()).outcome, "ok");
-  assert.deepEqual(requests, []);
   assert.deepEqual(await snapshot(bucket), before);
+  const published = await read("/" + blogKey);
+  assert.equal(published.status, 200);
+  assert.equal(await published.text(), "previously published");
+  assert.deepEqual(requests, []);
 });
 
 test("the public worker serves only published feed routes without fetching upstreams", async t => {
   const { bucket, cron, read, requests } = await worker(t);
   await bucket.put("secret.txt", "not a feed");
   await bucket.put(feedKey("unconfigured.xml"), "not public");
-  assert.equal((await read("/feeds.opml")).status, 503);
+  const unpublishedCatalog = await read("/feeds.opml");
+  assert.equal(unpublishedCatalog.status, 503);
+  assert.equal(unpublishedCatalog.headers.get("Cache-Control"), "no-store");
   assert.equal((await read("/" + blogKey)).status, 404);
   assert.deepEqual(requests, []);
   assert.equal((await cron()).outcome, "ok");
@@ -243,6 +249,7 @@ test("the public worker serves only published feed routes without fetching upstr
   assert.equal(await head.text(), "");
   const unchanged = await read("/" + blogKey, { headers: { "If-None-Match": `W/${etag}` } });
   assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.headers.get("Cache-Control"), "public, max-age=300");
   assert.equal(await unchanged.text(), "");
 
   for (const path of ["/secret.txt", "/unconfigured.xml", "/brewery/catalog.json", "/brewery/feeds/" + blogKey]) {
@@ -253,6 +260,7 @@ test("the public worker serves only published feed routes without fetching upstr
   const post = await read("/" + blogKey, { method: "POST" });
   assert.equal(post.status, 405);
   assert.equal(post.headers.get("Allow"), "GET, HEAD");
+  assert.equal(post.headers.get("Cache-Control"), "no-store");
 
   const otherOrigin = "https://brewery-publisher.alt.workers.dev";
   assert.match(await (await read("/feeds.opml", {}, otherOrigin)).text(), new RegExp(`xmlUrl="${otherOrigin}/${blogKey}"`));

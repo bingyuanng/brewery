@@ -1,5 +1,6 @@
 import { SaxesParser, type SaxesTagNS } from "saxes";
-import { calendarDate, trim, type Post } from "./format";
+import { calendarDate, trim } from "../feeds/normalize";
+import type { Post } from "../feeds/types";
 
 const atom = "http://www.w3.org/2005/Atom";
 const youtube = "http://www.youtube.com/xml/schemas/2015";

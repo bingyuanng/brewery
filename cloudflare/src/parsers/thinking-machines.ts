@@ -1,5 +1,6 @@
 import { decodeHTML, decodeHTMLAttribute } from "entities";
-import { calendarDate, htmlFields, type Post } from "./format";
+import { calendarDate, htmlFields } from "../feeds/normalize";
+import type { Post } from "../feeds/types";
 
 const attr = (element: Element, name: string) => decodeHTMLAttribute(element.getAttribute(name) ?? "");
 
