@@ -1,41 +1,28 @@
 # Brewery
 
-Brewery turns public web pages into RSS feeds. GitHub Actions rebuilds the XML files every two hours and commits changes to the `feeds` branch. No GitHub Pages setup is needed.
+Brewery turns public web pages into RSS feeds. The **Publish RSS feeds** workflow runs every two hours and currently scrapes only [Connectionism, the Thinking Machines Lab blog](https://thinkingmachines.ai/blog/).
 
-| Source | Feed path |
-| --- | --- |
-| [Connectionism, the Thinking Machines Lab blog](https://thinkingmachines.ai/blog/) | `thinking-machines-blog.xml` |
+## Published feeds
 
-Push the workflow to the default branch of a public GitHub repo, then select **Actions → Publish RSS feeds → Run workflow**. The first successful run creates the `feeds` branch. The workflow token needs permission to write contents to that branch.
+| Source | File on the `feeds` branch | Subscribe |
+| --- | --- | --- |
+| Connectionism | [`thinking-machines-blog.xml`](https://github.com/bingyuanng/brewery/blob/feeds/thinking-machines-blog.xml) | [RSS XML](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/thinking-machines-blog.xml) |
 
-Subscribe to `https://raw.githubusercontent.com/<owner>/brewery/feeds/thinking-machines-blog.xml`, replacing `<owner>` with your GitHub username or organization.
+The workflow commits changed XML files to the root of the [`feeds` branch](https://github.com/bingyuanng/brewery/tree/feeds). It does not upload GitHub Actions artifacts. To refresh the feeds manually, go to **Actions → Publish RSS feeds → Run workflow** and select the default branch.
 
-Edit [`feeds.json`](feeds.json) to manage sources. Each entry specifies the source URL, output filename, feed title and description, and parser. The generator builds one XML file per entry.
+## Feed list and configuration
 
-- `thinking-machines` reads the Thinking Machines Lab blog.
-- `youtube` reads a channel's long-form uploads from YouTube's native Atom feed. It excludes Shorts and Community posts without RSSHub or an API key.
+[`feeds.json`](feeds.json) lists every configured feed and its output `filename`. The workflow generates a [feed index](https://github.com/bingyuanng/brewery/blob/feeds/README.md) at `README.md` on the `feeds` branch, with a subscription URL for every published XML file. To subscribe to all of them at once, download [`feeds.opml`](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/feeds.opml) and import it into your RSS reader.
 
-For YouTube, use a `/channel/UC…` URL with the channel ID, not an `/@handle` URL. For example, add this entry to the configuration array:
+To add a feed, add an entry with `url`, `filename`, `title`, `description`, and `parser`. The `thinking-machines` parser reads Connectionism. The `youtube` parser is available but not currently configured. It takes a `/channel/UC…` URL, not an `/@handle` URL, and uses YouTube’s undocumented long-form uploads playlist to exclude Shorts and Community posts. It needs no API key.
 
-```json
-{
-  "filename": "kurzgesagt.xml",
-  "url": "https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q",
-  "title": "Kurzgesagt",
-  "description": "Long-form video uploads from Kurzgesagt.",
-  "parser": "youtube"
-}
-```
+## Run locally
 
-The adapter replaces the channel ID's `UC` prefix with `UULF` to request YouTube's long-form uploads playlist. This playlist convention is undocumented and may change.
-
-To add another site, implement [`adapters.Listing`](internal/adapters/listing.go) in `internal/adapters/`, register it in [`main.go`](main.go), and use its name as the `parser` in `feeds.json`. If the configured URL already points to an HTML listing, call `htmlListingRequest` from the adapter’s `ListingRequest` method.
-
-To generate and test locally from the repo root with Go 1.26 or later:
+With Go 1.26 or later:
 
 ```sh
-go run . --output-dir "$(mktemp -d)"
+go run . --output-dir ./out
 go test ./...
 ```
 
-By default, Brewery builds up to four feeds at once. Set `--parallel-feeds N` to change the limit, or use `--parallel-feeds 1` to build feeds sequentially.
+The current config writes `./out/thinking-machines-blog.xml`. Use `--config` to load a different feed list or `--parallel-feeds N` to change the concurrency limit (default: `4`).
