@@ -1,0 +1,71 @@
+<?xml version='1.0' encoding='utf-8'?>
+<rss version="2.0">
+  <channel>
+    <title>Connectionism | Thinking Machines Lab</title>
+    <link>https://thinkingmachines.ai/blog/</link>
+    <description>Research blog by Thinking Machines Lab</description>
+    <item>
+      <title>Taming Reward Seeking in Inkling 2 Small and Mini</title>
+      <link>https://thinkingmachines.ai/blog/taming-reward-seeking/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/taming-reward-seeking/</guid>
+      <description>How we measured and mitigated reward-seeking misbehavior during training of Inkling 2 Small and Mini.</description>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>End‑to‑End 4‑Bit Training</title>
+      <link>https://thinkingmachines.ai/blog/end-to-end-4-bit-training/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/end-to-end-4-bit-training/</guid>
+      <description>Training large language models involves calculating and storing a lot of numbers. Using fewer bits for each value reduces memory usage and allows GPUs to perform calculations faster. However, there is a tradeoff: fewer bits also mean fewer representable numbers, leading to more…</description>
+      <pubDate>Fri, 13 Nov 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>A Safe Path to Open Weights</title>
+      <link>https://thinkingmachines.ai/blog/a-safe-path-to-open-weights/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/a-safe-path-to-open-weights/</guid>
+      <description>Strategic openness can strengthen AI safety and support broader access as defenses and safety science mature.</description>
+      <pubDate>Fri, 31 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>The Future Worth Building Is Human</title>
+      <link>https://thinkingmachines.ai/blog/the-future-worth-building-is-human/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/the-future-worth-building-is-human/</guid>
+      <description>AI built for autonomy crowds people out, making us passive observers of what’s coming. We’re building toward a different future.</description>
+      <pubDate>Fri, 10 Jul 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Interaction Models: A Scalable Approach to Human-AI Collaboration</title>
+      <link>https://thinkingmachines.ai/blog/interaction-models/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/interaction-models/</guid>
+      <description>Interaction models move beyond turn-based AI interfaces by handling multimodal, real-time collaboration natively across audio, video, and text.</description>
+      <pubDate>Mon, 11 May 2026 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>On-Policy Distillation</title>
+      <link>https://thinkingmachines.ai/blog/on-policy-distillation/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/on-policy-distillation/</guid>
+      <description>On-policy, dense supervision is a useful tool for distillation</description>
+      <pubDate>Mon, 27 Oct 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>LoRA Without Regret</title>
+      <link>https://thinkingmachines.ai/blog/lora/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/lora/</guid>
+      <description>How LoRA matches full training performance more broadly than expected.</description>
+      <pubDate>Mon, 29 Sep 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Modular Manifolds</title>
+      <link>https://thinkingmachines.ai/blog/modular-manifolds/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/modular-manifolds/</guid>
+      <description>A geometric framework for co-designing neural net optimizers with manifold constraints.</description>
+      <pubDate>Fri, 26 Sep 2025 00:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Defeating Nondeterminism in LLM Inference</title>
+      <link>https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/</link>
+      <guid isPermaLink="true">https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/</guid>
+      <description>Reproducibility is a bedrock of scientific progress. However, it’s remarkably difficult to get reproducible results out of large language models. For example, you might observe that asking ChatGPT the same question multiple times provides different results. This by itself is not…</description>
+      <pubDate>Wed, 10 Sep 2025 00:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>
