@@ -1,55 +1,38 @@
 # Brewery
 
-Brewery generates RSS feeds from public websites.
+Brewery generates RSS feeds from public websites with Python and GitHub Actions. The generated files live on the [`feeds` branch](https://github.com/bingyuanng/brewery/tree/feeds) and are served directly from `raw.githubusercontent.com`. There is no separate web service.
 
-## How to import
+## Import the feeds
 
-After deployment and the first successful refresh, open the Worker’s `workers.dev` URL to see the list of feeds. Copy an RSS URL into your reader, or download `/feeds.opml` from the Worker and use your reader’s **Import OPML** option.
+Copy the [Thinking Machines Lab RSS URL](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/thinking-machines-blog.xml) into your feed reader, or download [feeds.opml](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/feeds.opml) and use your reader’s **Import OPML** option. The `feeds` branch lists all published URLs.
 
-## Cloudflare publisher
+If you previously subscribed to the Cloudflare `workers.dev` URL, switch the subscription to the GitHub URL above.
 
-The [TypeScript Worker](src/index.ts) runs at the top of every hour (UTC). It bundles the root `feeds.json`, streams Thinking Machines HTML through Workers' `HTMLRewriter`, and reads YouTube's long-form Atom feed for any configured YouTube channel. It fetches at most three article descriptions at a time; descriptions are not cached between runs.
+## Add a source
 
-The cron generates every RSS file before writing to the private `brewery` R2 bucket. It updates the catalog manifest last. A source or generation failure leaves the previous files in place. R2 writes are atomic per object, not as a group, so a write failure can leave mixed versions until the next successful run.
+Edit [`feeds.json`](feeds.json). Each source needs a unique `filename` (lowercase letters, digits, `_` or `-`, ending in `.xml`), `url`, `title`, `description`, and `parser`:
 
-The same Worker serves the saved feeds on its `workers.dev` address. It builds `/feeds.opml` and the feed index (`/` or `/README.md`) using the hostname of the request, so there is no public base URL to configure. A request never regenerates a feed. [Workers Caching](https://developers.cloudflare.com/workers/cache/) caches successful responses for five minutes; cache hits can be served without invoking the Worker.
+- `thinking-machines`: use the Thinking Machines Lab blog listing. The generator fetches post descriptions with at most three simultaneous article requests across the entire run.
+- `youtube`: use a `https://www.youtube.com/channel/UC…` URL, not an `@handle` URL. The generator uses the channel’s long-form Atom feed.
 
-### Where the code lives
-
-Start at [`src/index.ts`](src/index.ts). A single Worker has two entry points:
-
-- **`scheduled` publishes feeds.** [`publish.ts`](src/publish.ts) reads the validated [`feeds.json`](feeds.json) configuration through [`config.ts`](src/config.ts), fetches each source via [`http-client.ts`](src/http-client.ts), and calls the selected parser. It renders the results using [`feeds/format.ts`](src/feeds/format.ts) before passing the completed files to the [R2 uploader](src/r2/uploader.ts).
-- **`fetch` serves feeds.** [`cdn/serve.ts`](src/cdn/serve.ts) reads the published files and manifest from R2. It never calls a parser or fetches an upstream website.
-
-| To change… | Open… |
-| --- | --- |
-| How Thinking Machines HTML becomes posts | [`parsers/thinking-machines.ts`](src/parsers/thinking-machines.ts) |
-| How YouTube Atom becomes posts | [`parsers/youtube.ts`](src/parsers/youtube.ts) |
-| Which parser name a feed can select | [`parsers/registry.ts`](src/parsers/registry.ts), which also defines `FeedSource` |
-| Shared feed and post fields | [`feeds/types.ts`](src/feeds/types.ts) |
-| What gets uploaded and in what order | [`r2/uploader.ts`](src/r2/uploader.ts); storage keys are in [`r2/files.ts`](src/r2/files.ts) |
-| Cache duration and ETag matching | [`cdn/cache.ts`](src/cdn/cache.ts) |
-| Whether Cloudflare's edge cache is enabled | `cache.enabled` in [`wrangler.jsonc`](wrangler.jsonc), alongside the cron schedule and R2 binding |
-
-There is no separate CDN Worker or application-managed cache. Cloudflare stores the cached responses; `cdn/cache.ts` defines the headers and conditional request policy.
-
-### Verify locally
-
-From the repository root, with Node.js 22.19 or later:
+Run the offline tests with Python 3.9 or newer; no packages need installing:
 
 ```sh
-npm ci
-npm run typecheck
-npm test
-npm run build     # Wrangler deploy --dry-run; does not deploy
+python3 -m unittest discover -s test -v
 ```
 
-The tests dispatch the scheduled handler and HTTP requests in local `workerd`, with fixture-backed upstreams and local R2. They check RSS output against reference XML, request-derived catalog links, private bucket access, and preservation of existing objects on generation failures. The Thinking Machines adapter preserves escaped dot segments in the RSS links and GUIDs; Workers `fetch` may still normalize them when fetching article descriptions.
+To preview generated files locally against the real upstreams, use a fresh directory. This does not publish anything:
 
-For an optional local run against the real upstreams, use `npx wrangler dev --local` from the repository root and call `http://localhost:8787/cdn-cgi/local/scheduled?format=json`. Once the outcome is `ok`, open `http://localhost:8787/feeds.opml` to check the catalog. This writes only to local R2.
+```sh
+output=$(mktemp -d)
+python3 scripts/generate_feeds.py --output-dir "$output"
+ls "$output"
+```
 
-### Deploy
+## Refresh and publish
 
-1. Use the existing private R2 bucket named `brewery`, as set in [`wrangler.jsonc`](wrangler.jsonc). Leave **Public Development URL** disabled. No custom domain, `PUBLIC_BASE_URL`, or GitHub token is needed.
-2. From the repository root, run `npx wrangler login` if needed, then `npx wrangler deploy`. Use the `workers.dev` address Wrangler prints. If the account has never set up a `workers.dev` subdomain, Cloudflare will ask you to choose one during setup. For Workers Builds, use the repository root as the build root, `npm ci` as the build command, and `npx wrangler deploy` as the deploy command.
-3. Check Cron Events and Workers Logs after the first live refresh. Fetch `/thinking-machines-blog.xml` and `/feeds.opml` from the Worker and check that the OPML links use its address. Repeat a GET and check `CF-Cache-Status` to verify edge caching. The [Workers Free CPU limit for cron](https://developers.cloudflare.com/workers/platform/limits/#cpu-time) is **10 ms per invocation**. Network wait does not count; local tests don’t establish production CPU usage.
+[Publish RSS feeds](.github/workflows/feeds.yml) runs on pushes to `main`, at minute 23 of every hour (UTC), and via **Actions → Publish RSS feeds → Run workflow** on the default branch. The first push to `main` with the workflow starts a refresh. GitHub’s scheduled runs can be delayed or dropped, and GitHub may disable the schedule after 60 days of inactivity in a public repository. Run it manually if a feed is stale.
+
+The workflow generates every configured feed and both catalogs before changing the `feeds` branch. A fetch or parse failure leaves the last published files in place. A successful run removes stale managed RSS files and makes one commit only if the published files changed. It uses the workflow’s built-in token with `contents: write` and does not force-push.
+
+For a fork or a different repository, enable Actions and make sure the public `feeds` branch exists and permits fast-forward updates by Actions. If the default branch is not `main`, update the workflow’s push filter. After a successful run, replace `bingyuanng/brewery` in the raw URLs above with your `OWNER/REPO`. The generated catalogs already use the repository running the workflow.

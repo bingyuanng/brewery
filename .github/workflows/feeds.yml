@@ -1,0 +1,72 @@
+name: Publish RSS feeds
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: publish-rss-feeds
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test parsers and generate all files
+        run: |
+          python3 -m unittest discover -s test
+          python3 scripts/generate_feeds.py \
+            --output-dir "$RUNNER_TEMP/brewery-generated" --repository "$GITHUB_REPOSITORY"
+
+      - name: Publish changed files to the feeds branch
+        shell: bash
+        run: |
+          branch=refs/heads/feeds
+          generated="$RUNNER_TEMP/brewery-generated"
+          published="$RUNNER_TEMP/brewery-published"
+          shopt -s nullglob
+          feeds=("$generated/"*.xml)
+          if (( ${#feeds[@]} == 0 )); then
+            echo '::error::No RSS files generated; leaving the feeds branch unchanged.'
+            exit 1
+          fi
+
+          git fetch --depth=1 origin "$branch"
+          base=$(git rev-parse FETCH_HEAD)
+          git worktree add --detach "$published" "$base"
+          cd "$published"
+
+          # The root feed filenames and the two catalog files are managed here.
+          # Preserve anything else on the branch.
+          for file in *.xml; do
+            if [[ -f $file && $file =~ ^[a-z0-9][a-z0-9_-]*\.xml$ && ! -f "$generated/$file" ]]; then
+              git rm -- "$file"
+            fi
+          done
+          cp -- "${feeds[@]}" "$generated/README.md" "$generated/feeds.opml" .
+          git add -- "${feeds[@]##*/}" README.md feeds.opml
+          if git diff --cached --quiet; then
+            echo 'RSS feeds are unchanged.'
+            exit 0
+          fi
+
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Update RSS feeds'
+
+          remote=$(git ls-remote --exit-code origin "$branch")
+          if [[ $remote != "$base"$'\t'"$branch" ]]; then
+            echo '::error::The feeds branch moved during publication; rerun to refresh it.'
+            exit 1
+          fi
+          # One normal fast-forward ref update; a concurrent advance rejects it.
+          git push origin "HEAD:$branch"
