@@ -10,7 +10,10 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
+
+	"github.com/bingyuanng/brewery/internal/adapters"
 )
 
 func TestGenerateFeeds(t *testing.T) {
@@ -45,7 +48,7 @@ func TestGenerateFeeds(t *testing.T) {
 	}
 	config := writeConfig(t, entries)
 	output := t.TempDir()
-	if err := run(config, output); err != nil {
+	if err := run(config, output, listingAdapters); err != nil {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
@@ -68,6 +71,54 @@ func TestGenerateFeeds(t *testing.T) {
 		if older := ch.Items[1]; older.Title != "Older post" || older.Description != "" {
 			t.Fatalf("unexpected older item: %+v", older)
 		}
+	}
+}
+
+type testListingAdapter struct{}
+
+func (testListingAdapter) ParseListing(body []byte, address string) ([]adapters.Post, error) {
+	var article struct {
+		XMLName xml.Name  `xml:"article"`
+		Title   string    `xml:",chardata"`
+		Date    time.Time `xml:"datetime,attr"`
+	}
+	if err := xml.Unmarshal(body, &article); err != nil {
+		return nil, err
+	}
+	return []adapters.Post{{Title: article.Title, URL: address + "release/", Published: article.Date}}, nil
+}
+
+func TestGenerateFeedWithDifferentAdapter(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/updates/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<article datetime="2025-10-27T01:00:00+01:00">Release notes</article>`)
+	})
+	mux.HandleFunc("/updates/release/{$}", func(w http.ResponseWriter, _ *http.Request) {
+		fmt.Fprint(w, `<head><meta name="description" content="What changed"></head>`)
+	})
+	server := httptest.NewServer(mux)
+	defer server.Close()
+
+	entry := configEntry("updates.xml", server.URL+"/updates/", "Updates")
+	entry["parser"] = "test-listing"
+	output := t.TempDir()
+	if err := run(writeConfig(t, []map[string]string{entry}), output, map[string]adapters.Listing{
+		"test-listing": testListingAdapter{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(output, "updates.xml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var feed rss
+	if err := xml.Unmarshal(data, &feed); err != nil {
+		t.Fatal(err)
+	}
+	items := feed.Channel.Items
+	if len(items) != 1 || items[0].Title != "Release notes" || items[0].Link != entry["url"]+"release/" ||
+		items[0].Description != "What changed" || items[0].PubDate != "Mon, 27 Oct 2025 00:00:00 GMT" {
+		t.Fatalf("unexpected items: %+v", items)
 	}
 }
 
@@ -100,15 +151,9 @@ func TestInvalidConfig(t *testing.T) {
 		{configEntry("../feed.xml", valid["url"], valid["title"])},
 		{unknown},
 	} {
-		if _, err := loadConfig(writeConfig(t, entries)); err == nil {
+		if _, err := loadConfig(writeConfig(t, entries), listingAdapters); err == nil {
 			t.Errorf("invalid config accepted: %v", entries)
 		}
-	}
-}
-
-func TestMissingPostsFails(t *testing.T) {
-	if _, err := parseThinkingMachines([]byte(`<a href="/blog/">Blog</a>`), "https://example.com/blog/"); err == nil {
-		t.Fatal("empty feed should fail")
 	}
 }
 

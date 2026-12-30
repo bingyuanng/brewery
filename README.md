@@ -10,7 +10,7 @@ Push the workflow to the default branch of a public GitHub repo, then select **A
 
 Subscribe to `https://raw.githubusercontent.com/<owner>/brewery/feeds/thinking-machines-blog.xml`, replacing `<owner>` with your GitHub username or organization.
 
-Edit [`feeds.json`](feeds.json) to manage sources. Each entry specifies the listing URL, output filename, feed title and description, and parser. The generator builds one XML file per entry. A site with different page markup needs a compatible parser; a URL alone isn’t enough.
+Edit [`feeds.json`](feeds.json) to manage sources. Each entry specifies the listing URL, output filename, feed title and description, and parser. The generator builds one XML file per entry. The only built-in adapter is `thinking-machines`, which reads the Thinking Machines Lab blog markup. To add a site with different markup, implement [`adapters.Listing`](internal/adapters/listing.go) in `internal/adapters/` to extract post titles, absolute URLs, and publication times, register the adapter in [`main.go`](main.go), and use its name as the `parser` in `feeds.json`. The generator handles fetching pages, extracting descriptions from HTML metadata, and writing RSS.
 
 To generate and test locally from the repo root with Go 1.26 or later:
 
