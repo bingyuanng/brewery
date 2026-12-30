@@ -1,28 +1,36 @@
 # Brewery
 
-Brewery turns public web pages into RSS feeds. The **Publish RSS feeds** workflow runs every two hours and currently scrapes only [Connectionism, the Thinking Machines Lab blog](https://thinkingmachines.ai/blog/).
+Brewery generates RSS feeds from public websites.
 
-## Published feeds
+## How to import
 
-| Source | File on the `feeds` branch | Subscribe |
+### Manual import
+
+Copy a URL from the **RSS** column and paste it into your reader’s **Add feed** or **Subscribe** field.
+
+| Title | Original source | RSS |
 | --- | --- | --- |
-| Connectionism | [`thinking-machines-blog.xml`](https://github.com/bingyuanng/brewery/blob/feeds/thinking-machines-blog.xml) | [RSS XML](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/thinking-machines-blog.xml) |
+| Connectionism (Thinking Machines Lab) | [Blog](https://thinkingmachines.ai/blog/) | [RSS XML](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/thinking-machines-blog.xml) |
 
-The workflow commits changed XML files to the root of the [`feeds` branch](https://github.com/bingyuanng/brewery/tree/feeds). It does not upload GitHub Actions artifacts. To refresh the feeds manually, go to **Actions → Publish RSS feeds → Run workflow** and select the default branch.
+Browse all published XML files on the [`feeds` branch](https://github.com/bingyuanng/brewery/tree/feeds).
 
-## Feed list and configuration
+### OPML import
 
-[`feeds.json`](feeds.json) lists every configured feed and its output `filename`. The workflow generates a [feed index](https://github.com/bingyuanng/brewery/blob/feeds/README.md) at `README.md` on the `feeds` branch, with a subscription URL for every published XML file. To subscribe to all of them at once, download [`feeds.opml`](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/feeds.opml) and import it into your RSS reader.
+To add all feeds at once, download [`feeds.opml`](https://raw.githubusercontent.com/bingyuanng/brewery/feeds/feeds.opml) and select it using your reader’s **Import OPML** option.
 
-To add a feed, add an entry with `url`, `filename`, `title`, `description`, and `parser`. The `thinking-machines` parser reads Connectionism. The `youtube` parser is available but not currently configured. It takes a `/channel/UC…` URL, not an `/@handle` URL, and uses YouTube’s undocumented long-form uploads playlist to exclude Shorts and Community posts. It needs no API key.
+## How it works
+
+1. Brewery reads `feeds.json` and fetches each source using its configured adapter.
+2. The adapter extracts entries from HTML or Atom XML. Brewery sorts them newest first and writes one RSS XML file per source.
+3. The [publish workflow](.github/workflows/feeds.yml) runs every two hours and commits changed files to the `feeds` branch. It also refreshes the feed index and OPML file.
 
 ## Run locally
 
-With Go 1.26 or later:
+Use Go 1.26 or later:
 
 ```sh
 go run . --output-dir ./out
 go test ./...
 ```
 
-The current config writes `./out/thinking-machines-blog.xml`. Use `--config` to load a different feed list or `--parallel-feeds N` to change the concurrency limit (default: `4`).
+The command writes XML files to `./out`. Use `--config path/to/feeds.json` to select another feed list. `--parallel-feeds` defaults to `4`; set it to `1` for sequential builds.
